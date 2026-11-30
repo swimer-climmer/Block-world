@@ -1,0 +1,579 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockworld 3D</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #87ceeb;
+  font-family: Arial, sans-serif;
+}
+canvas { display: block; }
+#menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #0009;
+  z-index: 5;
+}
+.panel {
+  background: #243449;
+  color: white;
+  padding: 28px;
+  border: 3px solid #71859b;
+  border-radius: 12px;
+  text-align: center;
+  max-width: 390px;
+}
+button {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 6px;
+  background: #65b94e;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  color: white;
+  font-size: 25px;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+  text-shadow: 1px 1px 3px black;
+}
+#hotbar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+.slot {
+  width: 54px;
+  height: 58px;
+  border: 2px solid #aaa;
+  background: #18212dcc;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-size: 11px;
+  border-radius: 5px;
+}
+.slot.selected {
+  border: 3px solid yellow;
+  background: #46576e;
+}
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid white;
+  margin-bottom: 3px;
+}
+#info {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  color: white;
+  background: #0008;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+}
+#save {
+  position: fixed;
+  right: 12px;
+  top: 12px;
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="panel">
+    <h1>BLOCKWORLD 3D</h1>
+    <p>Explore, mine and build your own world!</p>
+    <p>WASD - Move<br>
+    Mouse - Look around<br>
+    Space - Jump<br>
+    Left click - Break blocks<br>
+    Right click - Place blocks<br>
+    1-7 - Select blocks</p>
+    <button id="start">PLAY GAME</button>
+  </div>
+</div>
+
+<div id="info">BLOCKWORLD 3D<br>WASD: Move | Space: Jump<br>Left click: Mine | Right click: Build</div>
+<div id="crosshair">+</div>
+<div id="hotbar"></div>
+<button id="save">SAVE WORLD</button>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// ==========================
+// GAME SETUP
+// ==========================
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 25, 75);
+
+const camera = new THREE.PerspectiveCamera(
+  75, window.innerWidth/window.innerHeight, 0.1, 150
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:false});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x63734d,2));
+
+const sunlight = new THREE.DirectionalLight(0xffffff,2);
+sunlight.position.set(20,40,20);
+sunlight.castShadow = true;
+scene.add(sunlight);
+
+// ==========================
+// BLOCK TYPES
+// ==========================
+
+const materials = {
+  grass: new THREE.MeshLambertMaterial({color:0x59ad42}),
+  dirt: new THREE.MeshLambertMaterial({color:0x88542e}),
+  stone: new THREE.MeshLambertMaterial({color:0x858585}),
+  wood: new THREE.MeshLambertMaterial({color:0x96602f}),
+  leaves: new THREE.MeshLambertMaterial({color:0x328844}),
+  sand: new THREE.MeshLambertMaterial({color:0xdac47b}),
+  brick: new THREE.MeshLambertMaterial({color:0xb65b4a})
+};
+
+const blockNames = [
+  "Grass","Dirt","Stone","Wood",
+  "Leaves","Sand","Brick"
+];
+
+const blockTypes = Object.keys(materials);
+const blockGeometry = new THREE.BoxGeometry(1,1,1);
+
+let selected = 0;
+let inventory = [40,40,30,20,20,15,15];
+
+const world = new Map();
+const meshes = [];
+const raycaster = new THREE.Raycaster();
+raycaster.far = 6;
+
+function key(x,y,z) {
+  return `${x},${y},${z}`;
+}
+
+function getBlock(x,y,z) {
+  return world.get(key(x,y,z));
+}
+
+function setBlock(x,y,z,type) {
+  if(type === null) world.delete(key(x,y,z));
+  else world.set(key(x,y,z),type);
+}
+
+// ==========================
+// TERRAIN GENERATION
+// ==========================
+
+function terrainHeight(x,z) {
+  return Math.floor(
+    3 +
+    Math.sin(x*.22)*1.5 +
+    Math.cos(z*.19)*1.5 +
+    Math.sin((x+z)*.12)*1.2
+  );
+}
+
+function generateWorld() {
+  world.clear();
+
+  for(let x=-18;x<=18;x++) {
+    for(let z=-18;z<=18;z++) {
+      const height=terrainHeight(x,z);
+
+      for(let y=0;y<=height;y++) {
+        let type="stone";
+
+        if(y===height) type="grass";
+        else if(y>=height-2) type="dirt";
+
+        // Beach areas
+        if(height<=2 && y===height) type="sand";
+
+        setBlock(x,y,z,type);
+      }
+    }
+  }
+
+  // Trees
+  for(let x=-16;x<=16;x+=5) {
+    for(let z=-16;z<=16;z+=7) {
+      if(Math.random()>.65) continue;
+
+      const y=terrainHeight(x,z)+1;
+      const trunk=3+Math.floor(Math.random()*2);
+
+      for(let i=0;i<trunk;i++) {
+        setBlock(x,y+i,z,"wood");
+      }
+
+      for(let dx=-2;dx<=2;dx++) {
+        for(let dz=-2;dz<=2;dz++) {
+          for(let dy=trunk-1;dy<=trunk+2;dy++) {
+            if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5) {
+              if(!getBlock(x+dx,y+dy,z+dz)) {
+                setBlock(x+dx,y+dy,z+dz,"leaves");
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  rebuildWorld();
+}
+
+// ==========================
+// CREATE BLOCK MESHES
+// ==========================
+
+function rebuildWorld() {
+  for(const mesh of meshes) scene.remove(mesh);
+  meshes.length=0;
+
+  for(const type of blockTypes) {
+    const positions=[];
+
+    for(const [position,block] of world) {
+      if(block!==type) continue;
+
+      const [x,y,z]=position.split(",").map(Number);
+      positions.push([x,y,z]);
+    }
+
+    if(!positions.length) continue;
+
+    const mesh=new THREE.InstancedMesh(
+      blockGeometry,
+      materials[type],
+      positions.length
+    );
+
+    const dummy=new THREE.Object3D();
+
+    positions.forEach(([x,y,z],i)=>{
+      dummy.position.set(x,y,z);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i,dummy.matrix);
+    });
+
+    mesh.userData.positions=positions;
+    mesh.userData.type=type;
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+    mesh.instanceMatrix.needsUpdate=true;
+
+    scene.add(mesh);
+    meshes.push(mesh);
+  }
+
+  updateHotbar();
+}
+
+// ==========================
+// PLAYER
+// ==========================
+
+const player = {
+  x:0,
+  y:terrainHeight(0,0)+1.01,
+  z:0,
+  velocityY:0,
+  grounded:false
+};
+
+camera.position.set(player.x,player.y+1.65,player.z);
+
+let yaw=0;
+let pitch=0;
+let locked=false;
+let jumpPressed=false;
+
+const keys={};
+
+document.addEventListener("keydown",e=>{
+  keys[e.code]=true;
+
+  if(e.code.startsWith("Digit")) {
+    const n=Number(e.code.replace("Digit",""));
+    if(n>=1&&n<=7) {
+      selected=n-1;
+      updateHotbar();
+    }
+  }
+});
+
+document.addEventListener("keyup",e=>{
+  keys[e.code]=false;
+});
+
+document.addEventListener("mousemove",e=>{
+  if(!locked)return;
+
+  yaw-=e.movementX*.002;
+  pitch-=e.movementY*.002;
+  pitch=Math.max(-1.5,Math.min(1.5,pitch));
+
+  camera.rotation.order="YXZ";
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+});
+
+document.addEventListener("pointerlockchange",()=>{
+  locked=document.pointerLockElement===renderer.domElement;
+});
+
+document.getElementById("start").onclick=()=>{
+  renderer.domElement.requestPointerLock();
+  document.getElementById("menu").style.display="none";
+};
+
+renderer.domElement.addEventListener("click",()=>{
+  if(!locked) {
+    renderer.domElement.requestPointerLock();
+  }
+});
+
+function updatePlayer(dt) {
+  const forward=(keys.KeyW||keys.ArrowUp?1:0)-
+                (keys.KeyS||keys.ArrowDown?1:0);
+
+  const side=(keys.KeyD||keys.ArrowRight?1:0)-
+             (keys.KeyA||keys.ArrowLeft?1:0);
+
+  const speed=7;
+
+  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt;
+  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;
+
+  let nx=player.x+dx;
+  let nz=player.z+dz;
+
+  // Simple terrain collision
+  const nextHeight=terrainHeight(Math.round(nx),Math.round(nz));
+  const currentHeight=terrainHeight(Math.round(player.x),Math.round(player.z));
+
+  if(nextHeight-currentHeight<=1) {
+    player.x=nx;
+    player.z=nz;
+  }
+
+  if(keys.Space && player.grounded && !jumpPressed) {
+    player.velocityY=8;
+    player.grounded=false;
+  }
+
+  jumpPressed=!!keys.Space;
+
+  player.velocityY-=22*dt;
+  player.y+=player.velocityY*dt;
+
+  const ground=terrainHeight(Math.round(player.x),Math.round(player.z))+1.01;
+
+  if(player.y<=ground) {
+    player.y=ground;
+    player.velocityY=0;
+    player.grounded=true;
+  }
+
+  camera.position.set(player.x,player.y+1.65,player.z);
+}
+
+// ==========================
+// MINE AND PLACE BLOCKS
+// ==========================
+
+function findTarget() {
+  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const hits=raycaster.intersectObjects(meshes);
+
+  return hits.length?hits[0]:null;
+}
+
+function mineBlock() {
+  const hit=findTarget();
+  if(!hit || hit.instanceId===undefined)return;
+
+  const mesh=hit.object;
+  const pos=mesh.userData.positions[hit.instanceId];
+  const type=mesh.userData.type;
+
+  if(!pos)return;
+
+  setBlock(pos[0],pos[1],pos[2],null);
+
+  const index=blockTypes.indexOf(type);
+  inventory[index]++;
+
+  rebuildWorld();
+}
+
+function placeBlock() {
+  const hit=findTarget();
+  if(!hit || hit.instanceId===undefined)return;
+
+  const mesh=hit.object;
+  const pos=mesh.userData.positions[hit.instanceId];
+  const normal=hit.face.normal;
+
+  const x=pos[0]+Math.round(normal.x);
+  const y=pos[1]+Math.round(normal.y);
+  const z=pos[2]+Math.round(normal.z);
+
+  if(getBlock(x,y,z))return;
+
+  // Don't place a block inside the player
+  if(Math.abs(x-player.x)<.8 &&
+     Math.abs(z-player.z)<.8 &&
+     y>=player.y-1 && y<=player.y+1)return;
+
+  if(inventory[selected]<=0)return;
+
+  setBlock(x,y,z,blockTypes[selected]);
+  inventory[selected]--;
+
+  rebuildWorld();
+}
+
+renderer.domElement.addEventListener("mousedown",e=>{
+  if(!locked)return;
+
+  if(e.button===0)mineBlock();
+  if(e.button===2)placeBlock();
+});
+
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+
+// ==========================
+// HOTBAR
+// ==========================
+
+function updateHotbar() {
+  const hotbar=document.getElementById("hotbar");
+  hotbar.innerHTML="";
+
+  blockTypes.forEach((type,i)=>{
+    const slot=document.createElement("div");
+    slot.className="slot"+(selected===i?" selected":"");
+
+    slot.innerHTML=`
+      <div class="swatch"
+        style="background:${materials[type].color.getStyle()}"></div>
+      ${i+1}: ${blockNames[i]}
+      <b>${inventory[i]}</b>
+    `;
+
+    slot.onclick=()=>{
+      selected=i;
+      updateHotbar();
+    };
+
+    hotbar.appendChild(slot);
+  });
+}
+
+// ==========================
+// SAVE AND LOAD
+// ==========================
+
+document.getElementById("save").onclick=()=>{
+  const data={
+    blocks:[...world.entries()],
+    inventory,
+    player:{x:player.x,y:player.y,z:player.z}
+  };
+
+  localStorage.setItem("blockworld3d",JSON.stringify(data));
+  alert("World saved!");
+};
+
+function loadWorld() {
+  const saved=localStorage.getItem("blockworld3d");
+
+  if(!saved)return false;
+
+  try {
+    const data=JSON.parse(saved);
+    world.clear();
+
+    for(const [k,v] of data.blocks)world.set(k,v);
+
+    inventory=data.inventory;
+    Object.assign(player,data.player);
+
+    rebuildWorld();
+    return true;
+  } catch(e) {
+    console.error("Save could not be loaded",e);
+    return false;
+  }
+}
+
+// ==========================
+// GAME LOOP
+// ==========================
+
+let previous=performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+
+  const dt=Math.min((now-previous)/1000,.04);
+  previous=now;
+
+  updatePlayer(dt);
+
+  renderer.render(scene,camera);
+}
+
+window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+generateWorld();
+loadWorld();
+updateHotbar();
+
+requestAnimationFrame(animate);
+
+})();
+</script>
+</body>
+</html>
