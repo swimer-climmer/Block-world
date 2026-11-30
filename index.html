@@ -98,6 +98,22 @@ button {
   right: 12px;
   top: 12px;
 }
+  #survival {
+  position: fixed;
+  top: 105px;
+  left: 12px;
+  padding: 12px;
+  background: #0009;
+  color: white;
+  border-radius: 8px;
+  line-height: 1.8;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+#survival small {
+  color: #ddd;
+}
 </style>
 </head>
 <body>
@@ -117,6 +133,12 @@ button {
 </div>
 
 <div id="info">BLOCKWORLD 3D<br>WASD: Move | Space: Jump<br>Left click: Mine | Right click: Build</div>
+  <div id="survival">
+  <div>❤️ Health: <span id="health">20</span>/20</div>
+  <div>🍗 Hunger: <span id="hunger">20</span>/20</div>
+  <div>🍎 Apples: <span id="apples">5</span></div>
+  <small>Press E to eat an apple</small>
+</div>
 <div id="crosshair">+</div>
 <div id="hotbar"></div>
 <button id="save">SAVE WORLD</button>
@@ -177,6 +199,13 @@ const blockGeometry = new THREE.BoxGeometry(1,1,1);
 
 let selected = 0;
 let inventory = [40,40,30,20,20,15,15];
+    let health = 20;
+let hunger = 20;
+let apples = 5;
+
+let hungerClock = 0;
+let damageClock = 0;
+let regenClock = 0;
 
 const world = new Map();
 const meshes = [];
@@ -318,7 +347,7 @@ const player = {
   grounded:false
 };
 
-camera.position.set(player.x,player.y+1.65,player.z);
+camera.position.set(player.x,player.y+1.00,player.z);
 
 let yaw=0;
 let pitch=0;
@@ -329,7 +358,9 @@ const keys={};
 
 document.addEventListener("keydown",e=>{
   keys[e.code]=true;
-
+if(e.code === "KeyE" && !e.repeat) {
+  eatApple();
+}
   if(e.code.startsWith("Digit")) {
     const n=Number(e.code.replace("Digit",""));
     if(n>=1&&n<=7) {
@@ -371,6 +402,7 @@ renderer.domElement.addEventListener("click",()=>{
 });
 
 function updatePlayer(dt) {
+  survivalUpdate(dt);
   const forward=(keys.KeyW||keys.ArrowUp?1:0)-
                 (keys.KeyS||keys.ArrowDown?1:0);
 
@@ -544,7 +576,74 @@ function loadWorld() {
     return false;
   }
 }
+function eatApple() {
+  if(apples <= 0) return;
+  if(hunger >= 20 && health >= 20) return;
 
+  apples--;
+  hunger = Math.min(20, hunger + 5);
+  health = Math.min(20, health + 2);
+
+  updateSurvival();
+}
+
+function updateSurvival() {
+  document.getElementById("health").textContent =
+    health;
+
+  document.getElementById("hunger").textContent =
+    hunger;
+
+  document.getElementById("apples").textContent =
+    apples;
+}
+
+function survivalUpdate(dt) {
+  hungerClock += dt;
+  damageClock += dt;
+  regenClock += dt;
+
+  // Hunger decreases every 10 seconds
+  if(hungerClock >= 10) {
+    hungerClock = 0;
+    hunger = Math.max(0, hunger - 1);
+    updateSurvival();
+  }
+
+  // Hunger damages player
+  if(hunger === 0 && damageClock >= 2) {
+    damageClock = 0;
+    health = Math.max(0, health - 1);
+    updateSurvival();
+  }
+
+  // Regenerate health when hunger is full
+  if(hunger >= 18 && health < 20 && regenClock >= 4) {
+    regenClock = 0;
+    health = Math.min(20, health + 1);
+    updateSurvival();
+  }
+
+  // Respawn
+  if(health <= 0) {
+    health = 20;
+    hunger = 15;
+    apples = 3;
+
+    player.x = 0;
+    player.z = 0;
+    player.y = terrainHeight(0,0) + 1.01;
+    player.velocityY = 0;
+    player.grounded = false;
+
+    hungerClock = 0;
+    damageClock = 0;
+    regenClock = 0;
+
+    updateSurvival();
+    alert("You died! You have respawned.");
+  }
+}
 // ==========================
 // GAME LOOP
 // ==========================
@@ -571,6 +670,7 @@ window.addEventListener("resize",()=>{
 generateWorld();
 loadWorld();
 updateHotbar();
+    updateSurvival();
 
 requestAnimationFrame(animate);
 
