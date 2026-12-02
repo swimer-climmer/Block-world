@@ -3,35 +3,63 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blockworld 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockworld 3D - Expanded World</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif}
 canvas{display:block}
-button{cursor:pointer;border:0;border-radius:6px;padding:10px;background:#65b94e;color:white;font-weight:bold}
-button:hover{background:#83d568}
-#menu{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20}
-.panel{background:#26384d;color:white;padding:25px;border:3px solid #8296a9;border-radius:12px;text-align:center;max-width:400px}
-#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:white;font-size:25px;text-shadow:1px 1px 3px black;pointer-events:none}
-#info,#survival{position:fixed;left:12px;background:#0009;color:white;padding:10px;border-radius:7px;line-height:1.6;font-size:13px;pointer-events:none}
-#info{top:12px}
-#survival{top:112px;font-size:15px}
-#hotbar{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
-.slot{width:57px;height:62px;border:2px solid #aaa;background:#172333dd;color:white;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px}
-.slot.selected{border:3px solid yellow;background:#53647a}
+#menu{
+ position:fixed;inset:0;z-index:10;
+ display:flex;align-items:center;justify-content:center;
+ background:#0009
+}
+.panel{
+ background:#26384d;color:white;padding:28px;
+ border:3px solid #8497ad;border-radius:12px;
+ text-align:center;width:min(420px,92vw)
+}
+button{
+ background:#65b94e;color:white;border:0;
+ padding:12px 20px;border-radius:6px;
+ font-weight:bold;cursor:pointer
+}
+#crosshair{
+ position:fixed;left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ color:white;font-size:25px;text-shadow:1px 1px 3px black;
+ pointer-events:none
+}
+#hotbar{
+ position:fixed;bottom:15px;left:50%;
+ transform:translateX(-50%);
+ display:flex;gap:4px;max-width:98vw
+}
+.slot{
+ width:57px;height:62px;flex-shrink:0;
+ background:#172333dd;color:white;
+ border:2px solid #9aa5b2;border-radius:5px;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ font-size:10px
+}
+.slot.selected{border:3px solid yellow;background:#46576e}
 .swatch{width:23px;height:23px;border:1px solid white;margin-bottom:3px}
-#crafting{display:none;position:fixed;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(360px,92vw);max-height:85vh;overflow:auto;background:#26384d;color:white;border:3px solid #9baabd;border-radius:12px;padding:20px;text-align:center}
-.recipe{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;padding:8px;background:#354b63;border-radius:7px}
-.recipe button{white-space:nowrap}
-#save,#load{position:fixed;right:12px;top:12px}
-#load{top:55px}
-#message{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#172333dd;color:white;padding:12px 20px;border-radius:8px;display:none;pointer-events:none}
-#mobInfo{position:fixed;right:12px;bottom:100px;color:white;background:#0008;padding:8px;border-radius:6px;font-size:12px}
-@media(max-width:550px){
-.slot{width:42px;height:54px;font-size:9px}
-#info{font-size:11px}
-#survival{font-size:12px}
+#info{
+ position:fixed;top:10px;left:10px;
+ background:#0009;color:white;padding:10px;
+ border-radius:6px;font-size:12px;line-height:1.5;
+ pointer-events:none
+}
+#save,#time{
+ position:fixed;top:10px;right:10px
+}
+#time{right:110px;background:#0009;color:white;padding:10px;border-radius:6px}
+#message{
+ position:fixed;top:85px;left:50%;transform:translateX(-50%);
+ background:#172333dd;color:white;padding:10px 18px;
+ border-radius:7px;opacity:0;transition:opacity .2s;
+ pointer-events:none
 }
 </style>
 </head>
@@ -40,211 +68,343 @@ button:hover{background:#83d568}
 <div id="menu">
  <div class="panel">
   <h1>BLOCKWORLD 3D</h1>
-  <h3>Survival + Creative Building</h3>
-  <p>WASD: Move | Mouse: Look</p>
-  <p>Space: Jump | Left Click: Mine/Attack</p>
-  <p>Right Click: Build | C: Craft</p>
-  <p>E: Eat Apple | 1–7: Select Blocks</p>
-  <p>F: Attack | Escape: Release Mouse</p>
+  <p>A huge world awaits!</p>
+  <p>
+   WASD - Move<br>
+   Mouse - Look around<br>
+   Space - Jump<br>
+   Left click - Mine<br>
+   Right click - Place blocks<br>
+   1-9, 0 - Select blocks<br>
+   ESC - Release mouse
+  </p>
   <button id="start">PLAY GAME</button>
  </div>
 </div>
 
 <div id="info">
  <b>BLOCKWORLD 3D</b><br>
- WASD: Move | Space: Jump<br>
- Mine: Left Click | Build: Right Click<br>
- Craft: C | Eat: E | Attack: F
+ WASD: Move<br>
+ Space: Jump<br>
+ Left click: Mine<br>
+ Right click: Build<br>
+ <span id="coordinates"></span>
 </div>
-
-<div id="survival">
- ❤️ Health: <span id="health">20</span>/20<br>
- 🍗 Hunger: <span id="hunger">20</span>/20<br>
- 🍎 Apples: <span id="apples">5</span>
-</div>
-
-<div id="crosshair">+</div>
+<div id="time">Day 1</div>
 <div id="message"></div>
-<div id="mobInfo">Animals: 0 | Monsters: 0</div>
+<div id="crosshair">+</div>
 <button id="save">SAVE</button>
-<button id="load">LOAD</button>
 <div id="hotbar"></div>
-
-<div id="crafting">
- <h2>CRAFTING TABLE</h2>
- <div id="materials"></div>
- <hr>
- <div id="recipes"></div>
- <button id="closeCraft">CLOSE</button>
-</div>
 
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-// =====================================
-// GAME SETUP
-// =====================================
+(() => {
+
+// ====================================
+// SETTINGS
+// ====================================
+
+const SIZE=100;
+const DEPTH=20;
+const REACH=6;
+const DAY_LENGTH=180;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,30,85);
+scene.fog=new THREE.Fog(0x87ceeb,35,110);
 
 const camera=new THREE.PerspectiveCamera(
- 75,innerWidth/innerHeight,.1,150
+ 75,innerWidth/innerHeight,0.1,180
 );
 
-const renderer=new THREE.WebGLRenderer({antialias:false});
+const renderer=new THREE.WebGLRenderer({
+ antialias:false
+});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x63734d,2));
+// ====================================
+// LIGHTING
+// ====================================
+
+const ambient=new THREE.HemisphereLight(0xffffff,0x526344,1.5);
+scene.add(ambient);
 
 const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(20,40,20);
+sun.position.set(30,60,30);
 sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-65;
+sun.shadow.camera.right=65;
+sun.shadow.camera.top=65;
+sun.shadow.camera.bottom=-65;
 scene.add(sun);
 
-const clock=new THREE.Clock();
+// ====================================
+// BLOCK MATERIALS
+// ====================================
 
-const materials={
- grass:new THREE.MeshLambertMaterial({color:0x59ad42}),
- dirt:new THREE.MeshLambertMaterial({color:0x88542e}),
- stone:new THREE.MeshLambertMaterial({color:0x858585}),
- wood:new THREE.MeshLambertMaterial({color:0x96602f}),
- leaves:new THREE.MeshLambertMaterial({color:0x328844}),
- sand:new THREE.MeshLambertMaterial({color:0xdac47b}),
- brick:new THREE.MeshLambertMaterial({color:0xb65b4a})
+const blockData={
+ grass:{name:"Grass",color:0x59ad42},
+ dirt:{name:"Dirt",color:0x88542e},
+ stone:{name:"Stone",color:0x858585},
+ wood:{name:"Wood",color:0x96602f},
+ leaves:{name:"Leaves",color:0x328844},
+ sand:{name:"Sand",color:0xdac47b},
+ brick:{name:"Brick",color:0xb65b4a},
+ coal:{name:"Coal",color:0x303238},
+ iron:{name:"Iron",color:0xd1b9a0},
+ gold:{name:"Gold",color:0xffd43b},
+ diamond:{name:"Diamond",color:0x30e5e8},
+ path:{name:"Path",color:0xb49a69},
+ crop:{name:"Crop",color:0x8cbb42}
 };
 
-const blockTypes=Object.keys(materials);
-const blockNames=["Grass","Dirt","Stone","Wood","Leaves","Sand","Brick"];
-const geometry=new THREE.BoxGeometry(1,1,1);
+const types=Object.keys(blockData);
+const materials={};
 
+for(const type of types){
+ materials[type]=new THREE.MeshLambertMaterial({
+  color:blockData[type].color
+ });
+}
+
+const cube=new THREE.BoxGeometry(1,1,1);
 const world=new Map();
 const meshes=[];
+const inventory={};
+
+types.forEach(t=>inventory[t]=0);
 
 let selected=0;
-let inventory=[40,40,30,20,20,15,15];
 
-let items={
- sticks:0,
- woodPickaxe:0,
- stonePickaxe:0,
- stoneSword:0
-};
-
-let health=20,hunger=20,apples=5;
-let hungerClock=0,damageClock=0,regenClock=0;
-let survivalClock=0;
-
-let craftingOpen=false;
-let locked=false;
-let yaw=0,pitch=0;
-let previousTime=0;
-
-const keys={};
-const mobs=[];
-
-// =====================================
-// WORLD STORAGE
-// =====================================
-
-function key(x,y,z){
+function blockKey(x,y,z){
  return `${x},${y},${z}`;
 }
 
 function getBlock(x,y,z){
- return world.get(key(x,y,z));
+ return world.get(blockKey(x,y,z));
 }
 
 function setBlock(x,y,z,type){
- if(type===null)world.delete(key(x,y,z));
- else world.set(key(x,y,z),type);
+ const k=blockKey(x,y,z);
+ if(type===null)world.delete(k);
+ else world.set(k,type);
 }
 
-function terrainHeight(x,z){
- return Math.floor(
-  3+
-  Math.sin(x*.22)*1.5+
-  Math.cos(z*.19)*1.5+
-  Math.sin((x+z)*.12)*1.2
+// ====================================
+// RANDOM TERRAIN
+// ====================================
+
+function noise(x,z){
+ return (
+  Math.sin(x*.13)*2+
+  Math.cos(z*.16)*2+
+  Math.sin((x+z)*.09)*2+
+  Math.cos((x-z)*.07)
  );
 }
 
-// =====================================
-// TERRAIN GENERATION
-// =====================================
+function heightAt(x,z){
+ return Math.floor(7+noise(x,z));
+}
 
-function generateWorld(){
+function generateTerrain(){
  world.clear();
 
- for(let x=-18;x<=18;x++){
-  for(let z=-18;z<=18;z++){
-   const h=terrainHeight(x,z);
+ for(let x=0;x<SIZE;x++){
+  for(let z=0;z<SIZE;z++){
 
-   for(let y=0;y<=h;y++){
+   const h=heightAt(x,z);
+   const beach=h<=5;
+
+   for(let y=-DEPTH;y<=h;y++){
     let type="stone";
 
-    if(y===h)type="grass";
-    else if(y>=h-2)type="dirt";
-
-    if(h<=2 && y===h)type="sand";
+    if(y===h)type=beach?"sand":"grass";
+    else if(y>=h-3)type=beach?"sand":"dirt";
 
     setBlock(x,y,z,type);
    }
   }
  }
+}
 
- // Trees
- for(let x=-16;x<=16;x+=5){
-  for(let z=-16;z<=16;z+=7){
-   if(Math.random()>.65)continue;
+// ====================================
+// CAVE GENERATION
+// ====================================
 
-   const y=terrainHeight(x,z)+1;
-   const trunk=3+Math.floor(Math.random()*2);
-
-   for(let i=0;i<trunk;i++)
-    setBlock(x,y+i,z,"wood");
-
-   for(let dx=-2;dx<=2;dx++){
-    for(let dz=-2;dz<=2;dz++){
-     for(let dy=trunk-1;dy<=trunk+2;dy++){
-      if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5){
-       if(!getBlock(x+dx,y+dy,z+dz))
-        setBlock(x+dx,y+dy,z+dz,"leaves");
-      }
+function carveSphere(cx,cy,cz,radius){
+ for(let x=-radius;x<=radius;x++){
+  for(let y=-radius;y<=radius;y++){
+   for(let z=-radius;z<=radius;z++){
+    if(x*x+y*y+z*z<=radius*radius){
+     const bx=cx+x,by=cy+y,bz=cz+z;
+     if(by<heightAt(bx,bz)-1){
+      setBlock(bx,by,bz,null);
      }
     }
    }
   }
  }
-
- rebuildWorld();
 }
 
-// =====================================
-// BUILD WORLD MESHES
-// =====================================
+function generateCaves(){
+ for(let i=0;i<110;i++){
+  let x=5+Math.floor(Math.random()*(SIZE-10));
+  let z=5+Math.floor(Math.random()*(SIZE-10));
+  let y=-12+Math.floor(Math.random()*14);
+
+  for(let step=0;step<12;step++){
+   carveSphere(x,y,z,1+Math.floor(Math.random()*2));
+
+   x+=Math.floor(Math.random()*3)-1;
+   z+=Math.floor(Math.random()*3)-1;
+   y+=Math.floor(Math.random()*3)-1;
+
+   x=Math.max(2,Math.min(SIZE-3,x));
+   z=Math.max(2,Math.min(SIZE-3,z));
+   y=Math.max(-DEPTH+2,Math.min(4,y));
+  }
+ }
+}
+
+// ====================================
+// ORE GENERATION
+// ====================================
+
+function generateOres(){
+ const ores=[
+  {type:"coal",count:650,min:-18,max:5},
+  {type:"iron",count:300,min:-17,max:2},
+  {type:"gold",count:120,min:-19,max:-5},
+  {type:"diamond",count:45,min:-20,max:-12}
+ ];
+
+ for(const ore of ores){
+  for(let i=0;i<ore.count;i++){
+   const x=Math.floor(Math.random()*SIZE);
+   const z=Math.floor(Math.random()*SIZE);
+   const y=ore.min+Math.floor(
+    Math.random()*(ore.max-ore.min+1)
+   );
+
+   if(getBlock(x,y,z)==="stone"){
+    setBlock(x,y,z,ore.type);
+   }
+  }
+ }
+}
+
+// ====================================
+// VILLAGE GENERATION
+// ====================================
+
+function villageHouse(x,z){
+ const ground=heightAt(x,z);
+ const width=5;
+ const depth=5;
+ const wallHeight=3;
+
+ // Wooden floor
+ for(let dx=0;dx<width;dx++){
+  for(let dz=0;dz<depth;dz++){
+   setBlock(x+dx,ground+1,z+dz,"wood");
+  }
+ }
+
+ // Walls
+ for(let dy=1;dy<=wallHeight;dy++){
+  for(let dx=0;dx<width;dx++){
+   for(let dz=0;dz<depth;dz++){
+
+    const edge=
+     dx===0||dx===width-1||
+     dz===0||dz===depth-1;
+
+    if(!edge)continue;
+
+    // Door opening
+    if(dx===2&&dz===0&&dy<=2)continue;
+
+    // Windows
+    if(dy===2&&
+       ((dx===0&&dz===2)||
+        (dx===width-1&&dz===2)))continue;
+
+    setBlock(x+dx,ground+1+dy,z+dz,
+      dy===wallHeight?"wood":"brick");
+   }
+  }
+ }
+
+ // Roof
+ for(let dx=-1;dx<=width;dx++){
+  for(let dz=-1;dz<=depth;dz++){
+   setBlock(x+dx,ground+1+wallHeight+1,z+dz,"wood");
+  }
+ }
+}
+
+function generateVillage(cx,cz){
+ // Main road
+ const ground=heightAt(cx,cz);
+
+ for(let x=-12;x<=12;x++){
+  for(let z=-1;z<=1;z++){
+   setBlock(cx+x,ground,cz+z,"path");
+  }
+ }
+
+ // Houses
+ const houses=[
+  [-10,-9],[3,-10],[-10,5],[5,7]
+ ];
+
+ for(const [dx,dz] of houses){
+  villageHouse(cx+dx,cz+dz);
+ }
+
+ // Small farm plots
+ for(let x=-3;x<=2;x++){
+  for(let z=-8;z<=-5;z++){
+   setBlock(cx+x,ground+1,cz+z,"crop");
+  }
+ }
+}
+
+function generateVillages(){
+ generateVillage(25,25);
+ generateVillage(70,65);
+ generateVillage(75,20);
+}
+
+// ====================================
+// BUILD THE WORLD
+// ====================================
 
 function rebuildWorld(){
  for(const mesh of meshes)scene.remove(mesh);
  meshes.length=0;
 
- for(const type of blockTypes){
+ for(const type of types){
   const positions=[];
 
-  for(const [position,block] of world){
+  for(const [k,block] of world){
    if(block!==type)continue;
-   positions.push(position.split(",").map(Number));
+   positions.push(k.split(",").map(Number));
   }
 
   if(!positions.length)continue;
 
   const mesh=new THREE.InstancedMesh(
-   geometry,materials[type],positions.length
+   cube,materials[type],positions.length
   );
 
   const dummy=new THREE.Object3D();
@@ -255,124 +415,71 @@ function rebuildWorld(){
    mesh.setMatrixAt(i,dummy.matrix);
   });
 
+  mesh.instanceMatrix.needsUpdate=true;
   mesh.userData.positions=positions;
   mesh.userData.type=type;
   mesh.castShadow=true;
   mesh.receiveShadow=true;
-  mesh.instanceMatrix.needsUpdate=true;
 
   scene.add(mesh);
   meshes.push(mesh);
  }
-
  updateHotbar();
 }
 
-// =====================================
+// ====================================
 // PLAYER
-// =====================================
+// ====================================
 
 const player={
- x:0,
- y:terrainHeight(0,0)+1.01,
- z:0,
- velocityY:0,
- grounded:false,
- invincible:0
+ x:50.5,
+ y:heightAt(50,50)+1.01,
+ z:50.5,
+ vy:0,
+ grounded:false
 };
 
-camera.position.set(player.x,player.y+1.65,player.z);
+const PLAYER_WIDTH=.6;
+const PLAYER_HEIGHT=1.8;
+
+let yaw=0;
+let pitch=0;
+let locked=false;
+let jumpWasPressed=false;
 
 function solidAt(x,y,z){
- return !!getBlock(Math.round(x),Math.floor(y),Math.round(z));
+ return !!getBlock(
+  Math.floor(x),
+  Math.floor(y),
+  Math.floor(z)
+ );
 }
 
-function playerCollides(x,y,z){
- const r=.3;
- const feet=y;
- const head=y+1.7;
+function collides(x,y,z){
+ const points=[
+  [-PLAYER_WIDTH/2,.1,-PLAYER_WIDTH/2],
+  [PLAYER_WIDTH/2,.1,-PLAYER_WIDTH/2],
+  [-PLAYER_WIDTH/2,.1,PLAYER_WIDTH/2],
+  [PLAYER_WIDTH/2,.1,PLAYER_WIDTH/2],
+  [-PLAYER_WIDTH/2,PLAYER_HEIGHT-.1,-PLAYER_WIDTH/2],
+  [PLAYER_WIDTH/2,PLAYER_HEIGHT-.1,PLAYER_WIDTH/2]
+ ];
 
- for(const ox of [-r,r]){
-  for(const oz of [-r,r]){
-   if(solidAt(x+ox,feet+.1,z+oz)||
-      solidAt(x+ox,head,z+oz))return true;
-  }
- }
- return false;
+ return points.some(([dx,dy,dz])=>
+  solidAt(x+dx,y+dy,z+dz)
+ );
 }
 
-function updatePlayer(dt){
- const forward=(keys.KeyW||keys.ArrowUp?1:0)-
-  (keys.KeyS||keys.ArrowDown?1:0);
-
- const side=(keys.KeyD||keys.ArrowRight?1:0)-
-  (keys.KeyA||keys.ArrowLeft?1:0);
-
- const length=Math.hypot(forward,side)||1;
- const f=forward/length,s=side/length;
- const speed=7;
-
- const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
- const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
-
- if(!playerCollides(player.x+dx,player.y,player.z))
-  player.x+=dx;
-
- if(!playerCollides(player.x,player.y,player.z+dz))
-  player.z+=dz;
-
- if(keys.Space&&player.grounded){
-  player.velocityY=8;
-  player.grounded=false;
- }
-
- player.velocityY-=22*dt;
-
- const nextY=player.y+player.velocityY*dt;
-
- if(!playerCollides(player.x,nextY,player.z)){
-  player.y=nextY;
-  player.grounded=false;
- }else{
-  if(player.velocityY<0)player.grounded=true;
-  player.velocityY=0;
- }
-
- if(player.y < -15){
-  damagePlayer(20);
-  respawn();
- }
-
- player.invincible=Math.max(0,player.invincible-dt);
-
- camera.position.set(player.x,player.y+1.65,player.z);
- camera.rotation.order="YXZ";
- camera.rotation.y=yaw;
- camera.rotation.x=pitch;
-}
-
-// =====================================
-// INPUT
-// =====================================
+const keys={};
 
 document.addEventListener("keydown",e=>{
  keys[e.code]=true;
 
  if(e.code.startsWith("Digit")){
-  const n=Number(e.code.replace("Digit",""));
-  if(n>=1&&n<=7){
-   selected=n-1;
-   updateHotbar();
-  }
+  const n=Number(e.code.slice(5));
+  selected=n===0?9:n-1;
+  updateHotbar();
  }
-
- if(e.code==="KeyC"&&!e.repeat){
-  craftingOpen?closeCrafting():openCrafting();
- }
-
- if(e.code==="KeyE"&&!e.repeat)eatApple();
-
- if(e.code==="KeyF"&&!e.repeat)attackMob();
 });
 
 document.addEventListener("keyup",e=>{
@@ -384,7 +491,11 @@ document.addEventListener("mousemove",e=>{
 
  yaw-=e.movementX*.002;
  pitch-=e.movementY*.002;
- pitch=Math.max(-1.5,Math.min(1.5,pitch));
+ pitch=Math.max(-1.52,Math.min(1.52,pitch));
+
+ camera.rotation.order="YXZ";
+ camera.rotation.y=yaw;
+ camera.rotation.x=pitch;
 });
 
 document.addEventListener("pointerlockchange",()=>{
@@ -397,54 +508,102 @@ document.getElementById("start").onclick=()=>{
 };
 
 renderer.domElement.addEventListener("click",()=>{
- if(!locked&&!craftingOpen)
-  renderer.domElement.requestPointerLock();
+ if(!locked)renderer.domElement.requestPointerLock();
 });
 
-renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+function updatePlayer(dt){
+ const forward=
+  (keys.KeyW||keys.ArrowUp?1:0)-
+  (keys.KeyS||keys.ArrowDown?1:0);
 
-document.addEventListener("keydown",e=>{
- if(e.code==="Escape"&&craftingOpen)closeCrafting();
-});
+ const side=
+  (keys.KeyD||keys.ArrowRight?1:0)-
+  (keys.KeyA||keys.ArrowLeft?1:0);
 
-// =====================================
+ const length=Math.hypot(forward,side)||1;
+ const f=forward/length;
+ const s=side/length;
+ const speed=6;
+
+ const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
+ const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
+
+ if(!collides(player.x+dx,player.y,player.z))
+  player.x+=dx;
+
+ if(!collides(player.x,player.y,player.z+dz))
+  player.z+=dz;
+
+ if(keys.Space&&!jumpWasPressed&&player.grounded){
+  player.vy=8;
+  player.grounded=false;
+ }
+
+ jumpWasPressed=!!keys.Space;
+
+ player.vy-=22*dt;
+ let nextY=player.y+player.vy*dt;
+
+ if(!collides(player.x,nextY,player.z)){
+  player.y=nextY;
+  player.grounded=false;
+ }else{
+  if(player.vy<0)player.grounded=true;
+  player.vy=0;
+ }
+
+ // Fall recovery
+ if(player.y<-25){
+  player.x=50.5;
+  player.z=50.5;
+  player.y=heightAt(50,50)+2;
+  player.vy=0;
+ }
+
+ camera.position.set(
+  player.x,
+  player.y+1.62,
+  player.z
+ );
+
+ document.getElementById("coordinates").textContent=
+  `X: ${Math.floor(player.x)} Y: ${Math.floor(player.y)} Z: ${Math.floor(player.z)}`;
+}
+
+// ====================================
 // MINING AND BUILDING
-// =====================================
+// ====================================
 
 const raycaster=new THREE.Raycaster();
-raycaster.far=6;
+raycaster.far=REACH;
 
-function findTarget(){
+function targetBlock(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const hits=raycaster.intersectObjects(meshes);
+
  return hits.length?hits[0]:null;
 }
 
 function mineBlock(){
- const hit=findTarget();
+ const hit=targetBlock();
  if(!hit||hit.instanceId===undefined)return;
 
- const mesh=hit.object;
- const pos=mesh.userData.positions[hit.instanceId];
- const type=mesh.userData.type;
+ const pos=hit.object.userData.positions[hit.instanceId];
+ const type=hit.object.userData.type;
 
  if(!pos)return;
 
  setBlock(pos[0],pos[1],pos[2],null);
-
- const index=blockTypes.indexOf(type);
- inventory[index]++;
+ inventory[type]=(inventory[type]||0)+1;
 
  rebuildWorld();
- updateCrafting();
 }
 
 function placeBlock(){
- const hit=findTarget();
+ const hit=targetBlock();
  if(!hit||hit.instanceId===undefined)return;
 
- const mesh=hit.object;
- const pos=mesh.userData.positions[hit.instanceId];
+ const pos=hit.object.userData.positions[hit.instanceId];
  const normal=hit.face.normal;
 
  const x=pos[0]+Math.round(normal.x);
@@ -453,50 +612,48 @@ function placeBlock(){
 
  if(getBlock(x,y,z))return;
 
- const overlaps=
-  Math.abs(x-player.x)<.8&&
-  Math.abs(z-player.z)<.8&&
-  y>=player.y&&y<=player.y+1.7;
+ // Do not place blocks inside the player
+ if(
+  Math.abs(x-player.x)<.8 &&
+  Math.abs(z-player.z)<.8 &&
+  y>=player.y&&y<player.y+PLAYER_HEIGHT
+ )return;
 
- if(overlaps)return;
- if(inventory[selected]<=0)return;
+ const type=types[selected];
 
- setBlock(x,y,z,blockTypes[selected]);
- inventory[selected]--;
+ if(!type||inventory[type]<=0)return;
+
+ setBlock(x,y,z,type);
+ inventory[type]--;
 
  rebuildWorld();
- updateCrafting();
 }
 
 renderer.domElement.addEventListener("mousedown",e=>{
- if(!locked||craftingOpen)return;
-
- if(e.button===0){
-  const mob=targetedMob();
-  if(mob)attackMob();
-  else mineBlock();
- }
-
+ if(!locked)return;
+ if(e.button===0)mineBlock();
  if(e.button===2)placeBlock();
 });
 
-// =====================================
-// INVENTORY AND HOTBAR
-// =====================================
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+
+// ====================================
+// HOTBAR
+// ====================================
 
 function updateHotbar(){
- const hotbar=document.getElementById("hotbar");
- hotbar.innerHTML="";
+ const bar=document.getElementById("hotbar");
+ bar.innerHTML="";
 
- blockTypes.forEach((type,i)=>{
+ types.forEach((type,i)=>{
   const slot=document.createElement("div");
   slot.className="slot"+(selected===i?" selected":"");
 
   slot.innerHTML=`
    <div class="swatch"
-   style="background:${materials[type].color.getStyle()}"></div>
-   ${i+1}: ${blockNames[i]}
-   <b>${inventory[i]}</b>
+    style="background:${materials[type].color.getStyle()}"></div>
+   ${i===9?"0":i+1} ${blockData[type].name}
+   <b>${inventory[type]||0}</b>
   `;
 
   slot.onclick=()=>{
@@ -504,558 +661,174 @@ function updateHotbar(){
    updateHotbar();
   };
 
-  hotbar.appendChild(slot);
- }
- );
-}
-
-// =====================================
-// SURVIVAL
-// =====================================
-
-function updateSurvival(){
- document.getElementById("health").textContent=health;
- document.getElementById("hunger").textContent=hunger;
- document.getElementById("apples").textContent=apples;
-}
-
-function eatApple(){
- if(apples<=0)return;
- if(hunger>=20&&health>=20)return;
-
- apples--;
- hunger=Math.min(20,hunger+5);
- health=Math.min(20,health+2);
-
- updateSurvival();
-}
-
-function damagePlayer(amount){
- if(player.invincible>0)return;
-
- health=Math.max(0,health-amount);
- player.invincible=1.2;
-
- updateSurvival();
-
- if(health<=0)respawn();
-}
-
-function respawn(){
- player.x=0;
- player.z=0;
- player.y=terrainHeight(0,0)+1.01;
- player.velocityY=0;
- player.grounded=false;
-
- health=20;
- hunger=15;
- apples=Math.max(0,apples);
-
- updateSurvival();
- showMessage("You died! You respawned.");
-}
-
-function survivalUpdate(dt){
- hungerClock+=dt;
- damageClock+=dt;
- regenClock+=dt;
-
- if(hungerClock>=15){
-  hungerClock=0;
-  hunger=Math.max(0,hunger-1);
-  updateSurvival();
- }
-
- if(hunger===0&&damageClock>=2){
-  damageClock=0;
-  damagePlayer(1);
- }
-
- if(hunger>=18&&health<20&&regenClock>=4){
-  regenClock=0;
-  health=Math.min(20,health+1);
-  updateSurvival();
- }
-}
-
-// =====================================
-// CRAFTING
-// =====================================
-
-const recipes=[
- {id:"sticks",name:"4 Sticks",cost:"2 Wood"},
- {id:"woodPickaxe",name:"Wooden Pickaxe",cost:"3 Wood + 2 Sticks"},
- {id:"stonePickaxe",name:"Stone Pickaxe",cost:"3 Stone + 2 Sticks"},
- {id:"stoneSword",name:"Stone Sword",cost:"2 Stone + 1 Stick"}
-];
-
-function openCrafting(){
- craftingOpen=true;
- document.exitPointerLock();
-
- document.getElementById("crafting").style.display="block";
- updateCrafting();
-}
-
-function closeCrafting(){
- craftingOpen=false;
- document.getElementById("crafting").style.display="none";
-
- if(!document.getElementById("menu").style.display||
-    document.getElementById("menu").style.display==="none"){
-  renderer.domElement.requestPointerLock();
- }
-}
-
-document.getElementById("closeCraft").onclick=closeCrafting;
-
-function updateCrafting(){
- document.getElementById("materials").innerHTML=`
-  <b>Materials</b><br>
-  Wood: ${inventory[3]} |
-  Stone: ${inventory[2]} |
-  Sticks: ${items.sticks}
-  <br><br>
-  Wooden Pickaxes: ${items.woodPickaxe}<br>
-  Stone Pickaxes: ${items.stonePickaxe}<br>
-  Stone Swords: ${items.stoneSword}
- `;
-
- const container=document.getElementById("recipes");
- container.innerHTML="";
-
- recipes.forEach(recipe=>{
-  const row=document.createElement("div");
-  row.className="recipe";
-
-  const label=document.createElement("span");
-  label.innerHTML=`<b>${recipe.name}</b><br><small>${recipe.cost}</small>`;
-
-  const button=document.createElement("button");
-  button.textContent="CRAFT";
-  button.onclick=()=>craft(recipe.id);
-
-  row.append(label,button);
-  container.appendChild(row);
+  bar.appendChild(slot);
  });
 }
 
-function craft(recipe){
- if(recipe==="sticks"){
-  if(inventory[3]<2)return showMessage("Need 2 wood!");
-  inventory[3]-=2;
-  items.sticks+=4;
- }
+// ====================================
+// DAY AND NIGHT CYCLE
+// ====================================
 
- if(recipe==="woodPickaxe"){
-  if(inventory[3]<3||items.sticks<2)
-   return showMessage("Need 3 wood and 2 sticks!");
+let gameTime=0;
+let day=1;
 
-  inventory[3]-=3;
-  items.sticks-=2;
-  items.woodPickaxe++;
- }
+const skyDay=new THREE.Color(0x87ceeb);
+const skyNight=new THREE.Color(0x101a39);
+const skySunset=new THREE.Color(0xf49b65);
 
- if(recipe==="stonePickaxe"){
-  if(inventory[2]<3||items.sticks<2)
-   return showMessage("Need 3 stone and 2 sticks!");
+function updateDayNight(dt){
+ gameTime+=dt;
+ const cycle=(gameTime%DAY_LENGTH)/DAY_LENGTH;
+ const angle=cycle*Math.PI*2;
 
-  inventory[2]-=3;
-  items.sticks-=2;
-  items.stonePickaxe++;
- }
+ const daylight=Math.max(0,Math.sin(angle));
 
- if(recipe==="stoneSword"){
-  if(inventory[2]<2||items.sticks<1)
-   return showMessage("Need 2 stone and 1 stick!");
+ const sunset=Math.max(
+  0,1-Math.abs(daylight-.25)*4
+ );
 
-  inventory[2]-=2;
-  items.sticks--;
-  items.stoneSword++;
- }
+ const sky=new THREE.Color();
+ sky.copy(skyNight).lerp(skyDay,daylight);
+ sky.lerp(skySunset,sunset*.45);
 
- updateCrafting();
- updateHotbar();
-}
+ scene.background=sky;
+ scene.fog.color.copy(sky);
 
-// =====================================
-// MOB CREATION
-// =====================================
+ sun.position.set(
+  50+Math.cos(angle)*50,
+  10+Math.sin(angle)*60,
+  50
+ );
 
-function spawnMobs() {
-  // Peaceful animals
-  for(let i=0;i<5;i++) {
-    const x=Math.floor(Math.random()*25)-12;
-    const z=Math.floor(Math.random()*25)-12;
+ sun.intensity=.12+daylight*2;
+ ambient.intensity=.35+daylight*1.3;
 
-    createMob(i%2===0?"cow":"pig",x,z);
-  }
+ document.getElementById("time").textContent=
+  `Day ${day} | ${cycle<.5?"Day":"Night"}`;
 
-  // Hostile mobs
-  for(let i=0;i<2;i++) {
-    createMob("zombie",12+i*3,12);
-  }
-
-  createMob("skeleton",-14,12);
-}
-function createMob(type, x, z) {
-  const group = new THREE.Group();
-
-  function part(color, px, py, pz, sx, sy, sz) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(sx, sy, sz),
-      new THREE.MeshLambertMaterial({ color })
-    );
-    mesh.position.set(px, py, pz);
-    mesh.castShadow = true;
-    group.add(mesh);
-    return mesh;
-  }
-
-  const green = 0x45a832;
-  const blue = 0x2455a5;
-  const purple = 0x573477;
-  const bone = 0xe2dfc7;
-  const dark = 0x292929;
-  const pink = 0xe99a9a;
-  const brown = 0x79502e;
-  const white = 0xffffff;
-
-  if (type === "zombie") {
-    // Green head
-    part(green, 0, 1.55, 0, 0.65, 0.65, 0.65);
-
-    // Eyes
-    part(white, -0.16, 1.65, 0.33, 0.12, 0.1, 0.04);
-    part(white, 0.16, 1.65, 0.33, 0.12, 0.1, 0.04);
-    part(dark, -0.16, 1.65, 0.36, 0.05, 0.07, 0.03);
-    part(dark, 0.16, 1.65, 0.36, 0.05, 0.07, 0.03);
-
-    // Blue shirt
-    part(blue, 0, 0.95, 0, 0.8, 0.75, 0.4);
-
-    // Green arms
-    part(green, -0.55, 0.95, 0, 0.22, 0.75, 0.25);
-    part(green, 0.55, 0.95, 0, 0.22, 0.75, 0.25);
-
-    // Purple pants
-    part(purple, -0.2, 0.35, 0, 0.35, 0.55, 0.38);
-    part(purple, 0.2, 0.35, 0, 0.35, 0.55, 0.38);
-  }
-
-  else if (type === "skeleton") {
-    // Skull
-    part(bone, 0, 1.65, 0, 0.58, 0.58, 0.58);
-
-    // Dark eye sockets
-    part(dark, -0.14, 1.72, 0.3, 0.13, 0.14, 0.04);
-    part(dark, 0.14, 1.72, 0.3, 0.13, 0.14, 0.04);
-
-    // Nose and jaw
-    part(dark, 0, 1.55, 0.3, 0.08, 0.08, 0.04);
-    part(bone, 0, 1.43, 0.3, 0.4, 0.13, 0.4);
-
-    // Thin spine
-    part(bone, 0, 0.95, 0, 0.18, 0.75, 0.18);
-
-    // Ribs
-    for (let i = 0; i < 4; i++) {
-      const y = 1.22 - i * 0.16;
-      part(bone, -0.18, y, 0, 0.3, 0.08, 0.18);
-      part(bone, 0.18, y, 0, 0.3, 0.08, 0.18);
-    }
-
-    // Long thin arms
-    part(bone, -0.4, 0.95, 0, 0.13, 0.85, 0.13);
-    part(bone, 0.4, 0.95, 0, 0.13, 0.85, 0.13);
-
-    // Thin legs
-    part(bone, -0.17, 0.32, 0, 0.14, 0.6, 0.14);
-    part(bone, 0.17, 0.32, 0, 0.14, 0.6, 0.14);
-  }
-
-  else if (type === "pig") {
-    // Pink body
-    part(pink, 0, 0.75, 0, 0.95, 0.65, 1.2);
-
-    // Head
-    part(pink, 0, 1.05, 0.7, 0.65, 0.6, 0.55);
-
-    // Snout
-    part(0xd77b86, 0, 0.95, 1.02, 0.35, 0.25, 0.15);
-    part(dark, -0.08, 0.95, 1.1, 0.05, 0.07, 0.03);
-    part(dark, 0.08, 0.95, 1.1, 0.05, 0.07, 0.03);
-
-    // Eyes
-    part(dark, -0.18, 1.2, 0.96, 0.08, 0.08, 0.04);
-    part(dark, 0.18, 1.2, 0.96, 0.08, 0.08, 0.04);
-
-    // Legs
-    for (const px of [-0.3, 0.3]) {
-      for (const pz of [-0.35, 0.4]) {
-        part(pink, px, 0.25, pz, 0.2, 0.5, 0.2);
-      }
-    }
-  }
-
-  else if (type === "cow") {
-    // Body
-    part(white, 0, 0.8, 0, 1.0, 0.7, 1.3);
-
-    // Black patches
-    part(dark, -0.25, 0.85, 0.3, 0.3, 0.35, 0.15);
-    part(dark, 0.25, 0.75, -0.3, 0.3, 0.35, 0.15);
-
-    // Head
-    part(white, 0, 1.15, 0.75, 0.65, 0.6, 0.55);
-
-    // Muzzle
-    part(pink, 0, 0.98, 1.05, 0.4, 0.25, 0.15);
-
-    // Eyes
-    part(dark, -0.18, 1.25, 1.0, 0.08, 0.08, 0.04);
-    part(dark, 0.18, 1.25, 1.0, 0.08, 0.08, 0.04);
-
-    // Horns
-    part(bone, -0.25, 1.55, 0.65, 0.12, 0.3, 0.12);
-    part(bone, 0.25, 1.55, 0.65, 0.12, 0.3, 0.12);
-
-    // Legs
-    for (const px of [-0.3, 0.3]) {
-      for (const pz of [-0.4, 0.4]) {
-        part(white, px, 0.25, pz, 0.2, 0.5, 0.2);
-      }
-    }
-  }
-
-  group.position.set(x, terrainHeight(x, z), z);
-  scene.add(group);
-
-  const mob = {
-    type,
-    group,
-    x,
-    z,
-    health: type === "zombie" || type === "skeleton" ? 20 : 10,
-    attackCooldown: 0,
-    wanderTimer: 0,
-    wanderX: 0,
-    wanderZ: 0
-  };
-
-  mobs.push(mob);
-  return mob;
-}
-// =====================================
-// MOB MOVEMENT AND AI
-// =====================================
-
-function updateMobs(dt){
- let animals=0,monsters=0;
-
- for(const mob of mobs){
-  if(!mob.alive)continue;
-
-  const hostile=mob.type==="zombie"||mob.type==="skeleton";
-
-  if(hostile)monsters++;
-  else animals++;
-
-  const dx=player.x-mob.x;
-  const dz=player.z-mob.z;
-  const distance=Math.hypot(dx,dz);
-
-  if(hostile&&distance<12){
-   const angle=Math.atan2(dx,dz);
-   mob.x+=Math.sin(angle)*mob.speed*dt;
-   mob.z+=Math.cos(angle)*mob.speed*dt;
-
-   if(distance<1.6){
-    mob.attackClock+=dt;
-
-    if(mob.attackClock>=1.5){
-     mob.attackClock=0;
-     damagePlayer(mob.type==="zombie"?3:2);
-     showMessage(mob.type==="zombie"?
-      "A zombie attacked you!":"A skeleton attacked you!");
-    }
-   }
-  }else{
-   mob.wanderClock-=dt;
-
-   if(mob.wanderClock<=0){
-    mob.direction=Math.random()*Math.PI*2;
-    mob.wanderClock=2+Math.random()*3;
-   }
-
-   mob.x+=Math.sin(mob.direction)*mob.speed*dt;
-   mob.z+=Math.cos(mob.direction)*mob.speed*dt;
-  }
-
-  mob.x=Math.max(-18,Math.min(18,mob.x));
-  mob.z=Math.max(-18,Math.min(18,mob.z));
-
-  mob.y=terrainHeight(Math.round(mob.x),Math.round(mob.z))+1;
-
-  mob.group.position.set(mob.x,mob.y,mob.z);
- }
-
- document.getElementById("mobInfo").textContent=
-  `Animals: ${animals} | Monsters: ${monsters}`;
-}
-
-// =====================================
-// MOB COMBAT
-// =====================================
-
-function targetedMob(){
- let best=null;
- let bestDistance=4.5;
-
- const direction=new THREE.Vector3();
- camera.getWorldDirection(direction);
-
- for(const mob of mobs){
-  if(!mob.alive)continue;
-
-  const target=new THREE.Vector3(
-   mob.x-player.x,
-   mob.y+1.1-(player.y+1.65),
-   mob.z-player.z
-  );
-
-  const distance=target.length();
-  if(distance>bestDistance)continue;
-
-  target.normalize();
-
-  if(direction.dot(target)>.75){
-   best=mob;
-   bestDistance=distance;
-  }
- }
-
- return best;
-}
-
-function attackMob(){
- const mob=targetedMob();
-
- if(!mob)return showMessage("No mob in front of you!");
-
- if(items.stoneSword<=0)
-  return showMessage("Craft a stone sword first!");
-
- mob.health-=2;
-
- showMessage("You hit the "+mob.type+"!");
-
- if(mob.health<=0){
-  mob.alive=false;
-  scene.remove(mob.group);
-
-  if(mob.type==="cow"||mob.type==="pig"){
-   apples+=1;
-   showMessage("Animal defeated! You found food.");
-   updateSurvival();
-  }
+ if(gameTime>=DAY_LENGTH){
+  day++;
+  gameTime-=DAY_LENGTH;
  }
 }
 
-// =====================================
-// MESSAGES
-// =====================================
+// ====================================
+// SAVE AND LOAD
+// ====================================
+
+function saveWorld(){
+ const data={
+  blocks:[...world.entries()],
+  inventory,
+  player:{x:player.x,y:player.y,z:player.z},
+  gameTime,day
+ };
+
+ try{
+  localStorage.setItem("blockworld3d_save",JSON.stringify(data));
+  showMessage("World saved!");
+ }catch(e){
+  showMessage("Save failed: storage may be full.");
+ }
+}
+
+function loadWorld(){
+ try{
+  const saved=localStorage.getItem("blockworld3d_save");
+  if(!saved)return false;
+
+  const data=JSON.parse(saved);
+
+  world.clear();
+  for(const [k,v] of data.blocks)world.set(k,v);
+
+  Object.assign(inventory,data.inventory);
+  Object.assign(player,data.player);
+  gameTime=data.gameTime||0;
+  day=data.day||1;
+
+  rebuildWorld();
+  return true;
+ }catch(e){
+  console.error("Could not load save",e);
+  return false;
+ }
+}
+
+document.getElementById("save").onclick=saveWorld;
+
+// ====================================
+// MESSAGE
+// ====================================
 
 let messageTimer=0;
 
 function showMessage(text){
  const box=document.getElementById("message");
  box.textContent=text;
- box.style.display="block";
+ box.style.opacity=1;
  messageTimer=2;
 }
 
-// =====================================
-// SAVE AND LOAD
-// =====================================
+// ====================================
+// START WORLD
+// ====================================
 
-function saveWorld(){
- const data={
-  blocks:[...world.entries()],
-  inventory,
-  items,
-  health,
-  hunger,
-  apples,
-  player:{x:player.x,y:player.y,z:player.z}
- };
+function newWorld(){
+ generateTerrain();
+ generateCaves();
+ generateOres();
+ generateVillages();
 
- localStorage.setItem("blockworld3d",JSON.stringify(data));
- showMessage("World saved!");
+ // Starting inventory
+ inventory.grass=30;
+ inventory.dirt=30;
+ inventory.stone=20;
+ inventory.wood=15;
+ inventory.leaves=10;
+ inventory.sand=10;
+ inventory.brick=10;
+
+ player.x=50.5;
+ player.z=50.5;
+ player.y=heightAt(50,50)+1.01;
+ player.vy=0;
+
+ rebuildWorld();
 }
 
-function loadWorld(){
- const saved=localStorage.getItem("blockworld3d");
+newWorld();
 
- if(!saved)return showMessage("No saved world found!");
-
- try{
-  const data=JSON.parse(saved);
-
-  world.clear();
-  for(const [k,v] of data.blocks)world.set(k,v);
-
-  inventory=data.inventory;
-  items=data.items||items;
-  health=data.health??20;
-  hunger=data.hunger??20;
-  apples=data.apples??5;
-
-  Object.assign(player,data.player);
-
-  rebuildWorld();
-  updateCrafting();
-  updateSurvival();
-
-  showMessage("World loaded!");
- }catch(error){
-  console.error(error);
-  showMessage("Could not load saved world!");
- }
+if(localStorage.getItem("blockworld3d_save")){
+ loadWorld();
 }
 
-document.getElementById("save").onclick=saveWorld;
-document.getElementById("load").onclick=loadWorld;
+camera.position.set(
+ player.x,
+ player.y+1.62,
+ player.z
+);
 
-// =====================================
-// GAME LOOP
-// =====================================
+let previous=performance.now();
 
-function animate(){
+function animate(now){
  requestAnimationFrame(animate);
 
- const dt=Math.min(clock.getDelta(),.04);
+ const dt=Math.min((now-previous)/1000,.04);
+ previous=now;
 
- if(locked&&!craftingOpen){
-  updatePlayer(dt);
- }
-
- updateMobs(dt);
- survivalUpdate(dt);
+ updatePlayer(dt);
+ updateDayNight(dt);
 
  if(messageTimer>0){
   messageTimer-=dt;
-  if(messageTimer<=0)
-   document.getElementById("message").style.display="none";
+  if(messageTimer<=0){
+   document.getElementById("message").style.opacity=0;
+  }
  }
 
  renderer.render(scene,camera);
 }
-
-// =====================================
-// START GAME
-// =====================================
 
 window.addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
@@ -1063,14 +836,9 @@ window.addEventListener("resize",()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 
-generateWorld();
-spawnMobs();
-updateHotbar();
-updateCrafting();
-updateSurvival();
-
 requestAnimationFrame(animate);
 
+})();
 </script>
 </body>
 </html>
